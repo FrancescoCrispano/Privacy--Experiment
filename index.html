@@ -1,0 +1,889 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Decision Task</title>
+  <style>
+    :root { color-scheme:light; --ink:#1a1a18; --muted:#4f4f4b; --faint:#76756e; --paper:#fff; --soft:#f7f7f5; --line:#dddedb; --blue:#185fa5; --blue-dark:#0c447c; --blue-soft:#e6f1fb; --accent:#376ba2; --accent-dark:#204a76; --accent-soft:#f1f5fa; --accent-line:#c6d4e3; --pick:#f4a24c; --pick-line:#d9822b; --pick-ink:#2a1606; --cell:#f3f4f6; --cell-line:#c9ced4; --error:#993c1d; --error-soft:#fff6f2; --error-line:#e7b9a6; --ok:#3b6d11; --ok-soft:#f1f7ea; --ok-line:#c5d7a9; }
+    *,*::before,*::after { box-sizing:border-box; }
+    body { margin:0; padding-bottom:110px; color:var(--ink); background:var(--paper); font:15px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif; }
+    button,input { font:inherit; }
+    button { cursor:pointer; }
+    button:disabled { cursor:not-allowed; opacity:.45; }
+    :focus-visible { outline:3px solid #77ace0; outline-offset:3px; }
+    [hidden] { display:none !important; }
+    p,h1,h2,h3 { margin:0; }
+    strong { font-weight:600; }
+    .topbar { border-bottom:1px solid var(--line); }
+    .topbar-inner { max-width:980px; margin:auto; padding:15px 24px; display:flex; align-items:center; justify-content:space-between; gap:16px; }
+    .brand { font-size:13px; font-weight:600; }
+    .steps { display:flex; align-items:center; gap:8px; color:var(--faint); font-size:11px; }
+    .step { padding:3px 11px; border:1px solid var(--line); border-radius:20px; }
+    .step.active { color:var(--blue-dark); background:var(--blue-soft); border-color:#bad5ee; }
+    .step.done { color:var(--accent-dark); background:var(--accent-soft); border-color:var(--accent-line); }
+    .page { max-width:980px; padding:30px 24px 24px; margin:auto; }
+    .eyebrow { margin-bottom:6px; font-size:11px; font-weight:600; color:var(--faint); letter-spacing:.08em; text-transform:uppercase; }
+    h1 { margin-bottom:14px; font-size:27px; font-weight:600; line-height:1.25; letter-spacing:-.5px; }
+    h2 { font-size:21px; line-height:1.35; font-weight:600; }
+    /* Instruction screens */
+    .step-page { max-width:860px; font-size:16px; }
+    .step-page > p { margin-top:14px; color:var(--muted); }
+    .step-page > p.important { color:var(--ink); font-weight:600; }
+    .step-page .table-block { margin-top:20px; }
+    .table-caption { margin-bottom:8px; font-size:13px; color:var(--faint); }
+    .practice-status { margin-top:10px; font-size:14px; color:var(--muted); }
+    .practice-status.is-valid { color:var(--ok); font-weight:600; }
+    /* Choice table, in the style of the Sprenger et al. price lists */
+    .choice-table { width:100%; max-width:760px; border-collapse:separate; border-spacing:0 6px; table-layout:fixed; font-size:14px; }
+    .choice-table th { padding:9px 6px; background:#eef0f2; border-bottom:2px solid #c9ced4; color:#333; font-size:16px; font-weight:500; letter-spacing:.07em; text-align:center; text-transform:uppercase; }
+    .choice-table th.col-row { padding-left:0; padding-right:0; font-size:11px; letter-spacing:.02em; color:var(--faint); }
+    .choice-table .col-row { width:48px; }
+    .choice-table .col-or { width:58px; }
+    .choice-table td { padding:0 4px; vertical-align:middle; }
+    .choice-table td.col-row { text-align:center; color:var(--faint); font-size:12px; font-variant-numeric:tabular-nums; }
+    .choice-table td.col-or { height:52px; border:1px solid #d5d8dc; background:white; text-align:center; color:var(--muted); font-size:12px; letter-spacing:.06em; }
+    .opt { display:flex; align-items:center; justify-content:center; width:100%; min-height:52px; margin:0; padding:7px 10px; border:1px solid var(--cell-line); border-radius:3px; background:var(--cell); color:#333; font-size:14px; line-height:1.35; text-align:center; font-variant-numeric:tabular-nums; }
+    .opt strong { font-weight:700; }
+    .is-interactive .opt:hover:not(.is-picked) { background:#e4e8ec; }
+    .opt.is-picked { background:var(--pick); border-color:var(--pick-line); color:var(--pick-ink); }
+    .choice-table.is-static .opt { min-height:44px; cursor:default; }
+    .choice-table.is-static td.col-or { height:44px; }
+    /* Task pages */
+    .task-head { display:flex; gap:16px; align-items:center; max-width:760px; margin:0 0 14px; padding:14px 16px; border:1px solid var(--line); border-radius:10px; background:#fafbfc; }
+    .task-head p { font-size:15px; color:var(--muted); }
+    .task-head p + p { margin-top:4px; }
+    .task-head strong { color:var(--ink); }
+    .task-howto { max-width:760px; margin-bottom:10px; font-size:15px; color:var(--muted); }
+    .task-note { max-width:760px; margin-bottom:10px; padding:10px 14px; border-radius:8px; background:var(--blue-soft); color:var(--blue-dark); font-size:14px; }
+    .task-status { max-width:760px; margin-top:8px; font-size:14px; color:var(--muted); }
+    .task-status.is-valid { color:var(--ok); font-weight:600; }
+    .pie-chart { display:block; width:59px; height:59px; flex-shrink:0; overflow:visible; }
+    .pie-chart.mini { width:25px; height:25px; }
+    /* Dock */
+    .btn { display:inline-flex; align-items:center; justify-content:center; min-height:44px; padding:9px 18px; border:1px solid transparent; border-radius:6px; font-size:14px; font-weight:600; }
+    .btn-primary { background:var(--blue); color:white; }
+    .btn-primary:hover:not(:disabled) { background:var(--blue-dark); }
+    .btn-secondary { background:var(--soft); color:var(--ink); border-color:#c9c9c4; }
+    .btn-secondary:hover:not(:disabled) { background:#efefec; }
+    .action-dock { position:fixed; z-index:20; inset:auto 0 0; padding:13px 24px; border-top:1px solid var(--line); background:rgba(255,255,255,.98); box-shadow:0 -4px 18px rgba(0,0,0,.03); }
+    .dock-inner { max-width:932px; margin:auto; display:flex; justify-content:space-between; align-items:center; gap:18px; }
+    .dock-actions { display:flex; gap:10px; flex-shrink:0; }
+    .progress { font-size:13px; color:var(--muted); }
+    .progress-hint { display:block; margin-top:2px; font-size:12px; color:var(--faint); }
+    .completion-banner { margin-bottom:20px; padding:16px 18px; border:1px solid #bad5ee; border-radius:9px; background:var(--blue-soft); color:var(--blue-dark); }
+    .completion-banner h2 { font-size:17px; margin-bottom:4px; }
+    .completion-banner p { font-size:14px; }
+    .preview-note { margin-top:14px; padding:12px 16px; border:1px dashed #b7b6ae; border-radius:8px; background:#fbfbf9; color:var(--muted); font-size:13px; }
+    .preview-note strong { color:var(--ink); }
+    .sr-only { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; border:0; }
+    /* Payment example */
+    .payment-example { margin-top:24px; font-size:16px; }
+    .demo-heading { margin-bottom:14px; }
+    .demo-heading h3 { font-size:19px; font-weight:600; }
+    .demo-heading p { margin-top:5px; max-width:790px; color:var(--muted); font-size:14px; }
+    .demo-context { max-width:860px; margin-bottom:16px; font-size:16px; color:var(--muted); }
+    .demo-layout { display:grid; grid-template-columns:minmax(0,1.12fr) minmax(0,1fr); align-items:start; gap:22px; }
+    .demo-example { min-width:0; padding:16px; border:1px solid var(--line); border-radius:10px; }
+    .demo-example h4,.demo-draw-panel h4 { margin:0 0 8px; font-size:17px; line-height:1.4; font-weight:600; }
+    .demo-head { margin-bottom:10px; padding:12px 14px; }
+    .demo-head .pie-chart { width:46px; height:46px; }
+    .demo-head p { font-size:14px; }
+    .demo-switch-note { margin-bottom:12px; color:var(--muted); font-size:14px; }
+    .demo-table-scroll { max-height:440px; overflow:auto; padding:0 6px 4px; border:1px solid var(--line); border-radius:6px; scroll-padding-top:50px; }
+    .demo-table-scroll .choice-table th { position:sticky; top:0; z-index:1; }
+    .demo-table-scroll .choice-table { font-size:13px; }
+    .demo-table-scroll .opt { font-size:13px; }
+    .choice-table tr.is-current .opt { box-shadow:0 0 0 2px #8cb7df; }
+    .choice-table tr.is-drawn .opt { box-shadow:0 0 0 3px var(--blue); }
+    .choice-table tr.is-drawn td.col-row { color:var(--blue); font-weight:700; }
+    .demo-row-key { margin-top:10px; color:var(--muted); font-size:14px; }
+    .demo-draw-panel { min-width:0; padding:16px; border:1px solid var(--line); border-radius:10px; background:#fafbfc; }
+    .demo-wheel-wrap { position:relative; width:min(100%,270px); margin:4px auto 0; }
+    .payment-example.has-result .demo-wheel-wrap { width:min(100%,230px); }
+    .demo-wheel-svg { display:block; width:100%; height:auto; }
+    .demo-wheel-rotor { transform-origin:160px 160px; will-change:transform; }
+    .demo-wheel-pointer { position:absolute; z-index:2; left:50%; top:3px; transform:translateX(-50%); width:0; height:0; border-left:10px solid transparent; border-right:10px solid transparent; border-top:21px solid #133f68; filter:drop-shadow(0 2px 1px #ffffff90); }
+    .demo-wheel-sector { stroke:white; stroke-width:1.5; transition:opacity .2s; }
+    .demo-wheel-sector.is-row { fill:var(--cell); stroke:var(--cell-line); stroke-width:1; }
+    .demo-wheel-sector.is-selected { fill:var(--blue); }
+    .demo-wheel-sector.is-dimmed { opacity:.3; }
+    .demo-wheel-number { font-size:14px; font-weight:600; fill:#333; text-anchor:middle; dominant-baseline:middle; }
+    .demo-wheel-number.is-selected { fill:white; }
+    .demo-wheel-outcome { font-size:23px; font-weight:700; text-anchor:middle; }
+    .demo-wheel-probability { font-size:14px; text-anchor:middle; }
+    .demo-wheel-legend { margin-top:4px; text-align:center; color:var(--muted); font-size:14px; }
+    .demo-tick { min-height:25px; margin-top:8px; text-align:center; font-size:16px; font-weight:600; color:var(--blue-dark); font-variant-numeric:tabular-nums; }
+    .demo-selected-row { margin-bottom:12px; padding:8px 10px; background:white; border:1px solid #bfd4e9; border-radius:6px; font-size:14px; }
+    .demo-actions { margin-top:12px; }
+    .demo-actions .btn { width:100%; font-size:16px; }
+    .demo-status { margin-top:12px; min-height:50px; color:var(--muted); font-size:14px; }
+    .demo-result { margin-top:12px; padding:14px; border:1px solid #9dbfe1; border-radius:8px; background:white; font-size:16px; scroll-margin-bottom:120px; }
+    .demo-result p+p { margin-top:7px; }
+    .demo-payment { display:block; margin-top:10px; color:var(--blue-dark); font-size:22px; font-weight:700; }
+    .demo-result .demo-money-note { color:var(--muted); font-size:14px; }
+    /* Quiz */
+    .quiz-items { display:grid; gap:14px; margin-top:18px; max-width:860px; }
+    .quiz-item { margin:0; padding:14px 16px 12px; border:1px solid var(--line); border-radius:10px; background:white; min-width:0; }
+    .quiz-item.is-passed { background:var(--ok-soft); border-color:var(--ok-line); }
+    .quiz-item.is-wrong,.quiz-item.is-missing { background:var(--error-soft); border-color:var(--error-line); }
+    .quiz-item legend { float:left; width:100%; padding:0; margin-bottom:10px; font-size:16px; line-height:1.45; }
+    .quiz-number { display:block; margin-bottom:3px; font-size:10px; font-weight:600; letter-spacing:.08em; text-transform:uppercase; color:var(--faint); }
+    .quiz-options { clear:both; display:grid; gap:6px; }
+    .quiz-option { display:flex; align-items:flex-start; gap:9px; padding:7px 10px; border:1px solid var(--line); border-radius:6px; cursor:pointer; font-size:15px; line-height:1.4; background:white; }
+    .quiz-option input { width:17px; height:17px; margin:2px 0 0; flex-shrink:0; accent-color:var(--accent); }
+    .quiz-item:disabled .quiz-option { cursor:default; }
+    .quiz-feedback { margin-top:10px; font-size:14px; line-height:1.5; }
+    .quiz-item.is-wrong .quiz-feedback,.quiz-item.is-missing .quiz-feedback { color:var(--error); }
+    .quiz-item.is-passed .quiz-feedback { color:var(--ok); }
+    .quiz-actions { display:flex; align-items:center; gap:14px; flex-wrap:wrap; margin-top:16px; }
+    .quiz-summary { font-size:14px; color:var(--muted); }
+    .attention { margin-top:22px; }
+    @media (max-width:800px) {
+      .demo-layout { grid-template-columns:1fr; gap:16px; }
+      .demo-draw-panel { grid-row:1; }
+      .demo-example,.demo-draw-panel { padding:12px; }
+      .demo-table-scroll { max-height:320px; }
+      .demo-wheel-wrap { width:min(100%,250px); }
+    }
+    @media (max-width:600px) {
+      .topbar-inner { padding:13px 16px; flex-direction:column; align-items:flex-start; gap:10px; }
+      .steps { flex-wrap:wrap; gap:6px; }
+      .page { padding:24px 16px; }
+      h1 { font-size:24px; }
+      h2 { font-size:19px; }
+      .choice-table { font-size:12.5px; }
+      .choice-table th { font-size:13px; letter-spacing:.04em; }
+      .choice-table .col-row { width:30px; }
+      .choice-table .col-or { width:36px; }
+      .choice-table td { padding:0 2px; }
+      .choice-table td.col-or { font-size:10px; letter-spacing:0; }
+      .opt { padding:6px; font-size:12.5px; }
+      .task-head { padding:12px; gap:12px; }
+      .action-dock { padding:11px 16px; }
+      .dock-inner { gap:10px; }
+      .dock-inner .btn { padding:9px 12px; font-size:13px; }
+      .progress { font-size:12px; }
+      .progress-hint { max-width:170px; font-size:11px; }
+      .quiz-item { padding:12px; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar"><div class="topbar-inner"><span class="brand">Decision task</span><nav class="steps" aria-label="Task progress" id="steps"></nav></div></header>
+  <main class="page" id="main">
+    <p class="eyebrow" id="page-eyebrow"></p>
+    <h1 tabindex="-1" id="page-heading">Decision Task</h1>
+
+    <section id="instructions-page" aria-label="Instructions">
+      <section class="step-page" data-step="0" aria-labelledby="step-0-title">
+        <p id="task-count-intro"></p>
+        <p>Each choice task involves several decisions between a lottery, called <strong>Option A</strong>, and a sure amount of tokens, called <strong>Option B</strong>. For each decision, all you have to do is decide whether you prefer Option A or Option B.</p>
+        <p>Each choice task is presented as a table in which each row is a separate decision. In the example below, the decision in row 1 is a choice between Option A (a <span data-fill="demo-win"></span> chance of receiving <span data-fill="demo-high"></span> tokens and a <span data-fill="demo-lose"></span> chance of receiving 0 tokens) and Option B (a 100% chance of receiving <strong>0</strong> tokens). The decision in row 2 is a choice between the same Option A and Option B with a 100% chance of receiving <strong>5</strong> tokens. In row 3, Option B gives a 100% chance of <strong>10</strong> tokens, and so on, up to <strong>90</strong> tokens in row 19.</p>
+        <p>Only one number changes from row to row: the amount in Option B, which increases by 5 tokens in each row. We show this number in <strong>bold</strong> to help you see what changes. Option A stays the same in every row of a given choice task; different choice tasks have different lotteries.</p>
+        <div class="table-block"><p class="table-caption">Example (no selection needed)</p><div id="example-table"></div></div>
+      </section>
+
+      <section class="step-page" data-step="1" aria-labelledby="step-1-title">
+        <h2 id="step-1-title" tabindex="-1">How to make your choices</h2>
+        <p>To give you an example of how these choice tasks work, consider the hypothetical task below. Option A gives a 100% chance of <span data-fill="ex-sure"></span> tokens. Option B gives a 100% chance of an amount that goes from 0 tokens (in the first row) to 90 tokens (in the last row).</p>
+        <p>In this hypothetical task, if you prefer more tokens to fewer, you should prefer Option A in the first <span data-fill="ex-last-a-row"></span> rows (up to <span data-fill="ex-last-a-amount"></span> tokens). Starting from row <span data-fill="ex-first-b-row"></span> (a 100% chance of <span data-fill="ex-first-b-amount"></span> tokens), you should prefer Option B.</p>
+        <p>To avoid having to make a selection in each row, you only need to click twice: once for Option A and once for Option B. When you click Option A in a row, that row and all rows above it are filled in with Option A. When you click Option B in a row, that row and all rows below it are filled in with Option B.</p>
+        <p>In the example below, you would click “100% chance of <span data-fill="ex-sure"></span> tokens” in Option A in row <span data-fill="ex-last-a-row"></span>, and “100% chance of <span data-fill="ex-first-b-amount"></span> tokens” in Option B in row <span data-fill="ex-first-b-row"></span>.</p>
+        <p class="important">IMPORTANT: In order to continue, you have to make a selection in every row.</p>
+        <div class="table-block"><p class="table-caption">Hypothetical example, already filled in</p><div id="sure-example-table"></div></div>
+      </section>
+
+      <section class="step-page" data-step="2" aria-labelledby="step-2-title">
+        <h2 id="step-2-title" tabindex="-1">Practice choice</h2>
+        <p>To make sure you are comfortable with how the choice tables work, please complete the practice choice below. Try out how to select Option A in all rows, how to select Option B in all rows, and how to change your answer after selecting. The practice choice does not count for payment.</p>
+        <p>As in the real choice tasks, you will not be able to continue until you have made a valid selection. To make a valid selection, you have to make a selection in every row. That is, your choices must either switch from Option A to Option B (click once on a row in Option A and once on the next row in Option B), or you can click Option A in all rows, or Option B in all rows.</p>
+        <p class="important">If the page does not let you continue, you have not made a valid selection. Make sure you click Option A in the last row where you want Option A, and then click Option B in the first row where you want Option B (the row right after).</p>
+        <div class="table-block"><div id="practice-table"></div><p class="practice-status" id="practice-status" role="status" aria-live="polite"></p></div>
+      </section>
+
+      <section class="step-page" data-step="3" aria-labelledby="step-3-title">
+        <h2 id="step-3-title" tabindex="-1">How you are paid</h2>
+        <p>This part of the study is paid in addition to your earnings from the market rounds: <strong><span data-fill="pay-share"></span> of participants</strong> are randomly selected to be paid for it.</p>
+        <p>If you are selected, one of the four choice tasks is drawn at random (<strong>1/4</strong> each), and then one of its 19 rows (<strong>1/19</strong> each). Only that row counts. If you chose Option A in that row, the lottery is played and its outcome is your payment. If you chose Option B, you receive that row’s sure amount. <strong>1 token = <span data-fill="token-value"></span>.</strong></p>
+        <p>Because any row could be the one that counts, it is in your interest to choose, in every row, the option you actually prefer.</p>
+        <section class="payment-example" id="payment-demo" aria-labelledby="payment-demo-title" aria-describedby="payment-demo-note">
+          <header class="demo-heading"><h3 id="payment-demo-title">Example</h3><p id="payment-demo-note">Illustration only. The example choices below are arbitrary, not a recommendation, and they do not affect your answers or payment.</p></header>
+          <p class="demo-context">Suppose you are selected to be paid for this part and the example task below is the one drawn. Spin the wheel to draw one of its 19 rows (<strong>1/19 each</strong>).</p>
+          <div class="demo-layout">
+            <section class="demo-example" aria-labelledby="demo-example-title"><h4 id="demo-example-title">Example task</h4><div class="task-head demo-head"><div id="demo-pie"></div><div><p id="demo-option-a"></p><p>Option B: a sure amount, from <strong>0 tokens</strong> in row 1 to <strong>90 tokens</strong> in row 19.</p></div></div><p class="demo-switch-note" id="demo-switch-note"></p><div class="demo-table-scroll" id="demo-table-scroll"><div id="demo-table"></div></div><p class="demo-row-key">The drawn payment row will be outlined in blue.</p></section>
+            <section class="demo-draw-panel" aria-labelledby="demo-stage-title"><h4 id="demo-stage-title">Draw the payment row</h4><p class="demo-selected-row" id="demo-selected-row" hidden></p><div class="demo-wheel-wrap"><span class="demo-wheel-pointer" aria-hidden="true"></span><div id="demo-wheel"></div></div><p class="demo-wheel-legend" id="demo-wheel-legend"></p><p class="demo-tick" id="demo-tick" aria-hidden="true"></p><div class="demo-actions"><button type="button" class="btn btn-primary" id="demo-spin">Spin to draw a row</button></div><p class="demo-status" id="demo-status" role="status" aria-live="polite"></p><div class="demo-result" id="demo-result" aria-live="polite" hidden></div></section>
+          </div>
+        </section>
+      </section>
+
+      <section class="step-page" data-step="4" aria-labelledby="step-4-title">
+        <h2 id="step-4-title" tabindex="-1">Check your understanding</h2>
+        <p>Please answer the questions below. They do not affect your payment. If an answer is not correct, you will see a short explanation and can try again.</p>
+        <div class="quiz-items" id="quiz-items"></div>
+        <div class="quiz-actions"><button type="button" class="btn btn-primary" id="quiz-check">Check answers</button><p class="quiz-summary" id="quiz-summary" role="status" aria-live="polite"></p></div>
+      </section>
+    </section>
+
+    <section id="task-page" hidden aria-labelledby="page-heading">
+      <div class="task-head"><div id="task-pie"></div><div><p id="task-option-a"></p><p>Option B: a sure amount, from <strong>0 tokens</strong> in row 1 to <strong>90 tokens</strong> in row 19.</p></div></div>
+      <p class="task-note" id="task-note" hidden></p>
+      <p class="task-howto">Click Option A in the last row where you prefer Option A, and Option B in the first row where you prefer Option B. Any row could be the one that counts for payment.</p>
+      <div id="task-table"></div>
+      <p class="task-status" id="task-status" role="status" aria-live="polite"></p>
+    </section>
+
+    <section id="interlude-panel" hidden>
+      <div class="completion-banner" role="status"><h2 tabindex="-1" id="interlude-heading">Choice tasks 1–3 submitted</h2><p>Thank you. The fourth choice task will appear later in the study.</p></div>
+      <p class="preview-note"><strong>Preview only, not shown to participants.</strong> In the study, other tasks run at this point. Use the button below to preview choice task 4.</p>
+    </section>
+    <section class="completion-banner" id="completion-banner" hidden role="status"><h2 tabindex="-1" id="completion-heading">Your choices have been submitted</h2><p>All four choice tasks are completed.</p></section>
+  </main>
+  <div class="action-dock"><div class="dock-inner"><p class="progress"><span id="dock-progress" role="status" aria-live="polite"></span><span class="progress-hint" id="dock-hint"></span></p><div class="dock-actions"><button type="button" class="btn btn-secondary" id="dock-back">← Back</button><button type="button" class="btn btn-primary" id="dock-next">Next →</button></div></div></div>
+  <noscript><p class="page">Please enable JavaScript to use the choice tasks.</p></noscript>
+  <script>
+    'use strict';
+    /* Reference for Chris. Wording and table layout follow the price-list
+       instructions used by Sprenger and coauthors (e.g. Farres, O'Donoghue and
+       Sprenger 2026, run in oTree on Prolific).
+       Flow: five instruction screens (choice tasks, how to choose, practice choice,
+       payment + wheel example, comprehension quiz + attention check) -> choice
+       tasks 1–3 (one per page, lottery order randomized) -> choice task 4 (repeat of
+       one primary lottery, drawn once at enrollment) -> done.
+       - Each task is a 19-row price list: Option A = fixed lottery, Option B = sure
+         0..90 tokens in steps of 5. Clicking A in a row selects A in that row and all
+         rows above; clicking B selects B in that row and all rows below. "Next" is
+         enabled only when every row has a selection (this is always a single switch).
+       - All-A and all-B are allowed. Both violate dominance in our lists (B at 0
+         tokens; A against 90 sure when every lottery pays at most 90). Record them
+         as data-quality flags (results[id].allA / allB), do not block them.
+       - Store per task: the 19 row choices (rows[id]), the derived switch
+         (results[id]: lastA, firstB in tokens), and start/submit times.
+       - Quiz (4 questions, order QUIZ_ORDER): questions 1, 3 and 4 must be answered
+         correctly to continue; store the number of wrong attempts and pass times.
+         Question 2 is an attention check: it must be answered, and after "Check
+         answers" it is always shown as correct and locked. Store attention.answer;
+         the participant passes if it equals ATTENTION.expected.
+       - Payment: every participant receives the market bonus. In addition, a share
+         RISK_PAY_SHARE of participants (default 20%) is drawn to be paid for this
+         part: one task (1/4 each), then one row (1/19 each). Same token value as
+         the market part (TOKEN_VALUE). Both should come from the session config.
+       - SEPARATE_REPEAT = true moves task 4 later in the session (other tasks in
+         between); the "interlude" stage stands in for those tasks in this preview.
+       - Answers use separate keys L50, L70, L90, R4: never copy a source answer into
+         R4 or reveal it. Submitted tasks cannot be revisited.
+       This standalone version uses sessionStorage for refresh-safe assignment and
+       drafts within a tab. Persist these on the server in production. The payment
+       example has separate, disposable state and never draws an actual payment. */
+    const CONFIG = Object.freeze({ step:5, maxCertain:90 });
+    const AMOUNTS = Object.freeze(Array.from({ length:CONFIG.maxCertain / CONFIG.step + 1 },(_,index) => index * CONFIG.step));
+    const ROW_COUNT = AMOUNTS.length;
+    const TOKEN_VALUE = 0.05; // dollars per token; same rate as the market part.
+    const RISK_PAY_SHARE = 0.2; // share of participants also paid for this part.
+    const SEPARATE_REPEAT = false; // false: task 4 right after task 3; true: later in the session.
+    const LOTTERIES = Object.freeze([
+      Object.freeze({ id:'L50', high:50, numerator:3, denominator:4 }),
+      Object.freeze({ id:'L70', high:70, numerator:1, denominator:2 }),
+      Object.freeze({ id:'L90', high:90, numerator:1, denominator:4 })
+    ]);
+    const PRIMARY_IDS = Object.freeze(LOTTERIES.map(lottery => lottery.id));
+    const REPEAT_ID = 'R4';
+    const TASK_IDS = Object.freeze([...PRIMARY_IDS,REPEAT_ID]);
+    const TASK_COUNT = TASK_IDS.length;
+    const STAGES = Object.freeze(['instructions','task','interlude','complete']);
+    const INTRO_STEPS = 5;
+    const EXAMPLE_SURE = 42; // hypothetical sure Option A on the "how to choose" screen; not a multiple of 5.
+    const DEMO_LOTTERY = Object.freeze({ id:'example', high:80, numerator:2, denominator:5 }); // example and practice lottery
+    const DEMO_SWITCH = 30;
+    const QUIZ = Object.freeze([
+      Object.freeze({ id:'Q1', text:'In a choice task, you click Option A in the row where Option B offers 35 tokens, and Option B in the next row (40 tokens). Which option have you chosen in the row where Option B offers 55 tokens?',
+        options:[['A','Option A, the lottery'],['B','Option B, 55 tokens for sure']], correct:'B',
+        explain:'Clicking Option B in the 40-token row fills in Option B in that row and in every row below it, so the 55-token row is Option B.' }),
+      Object.freeze({ id:'Q2', text:'Suppose you are selected to be paid for this part, and the drawn row is one where you chose Option A. What is your payment?',
+        options:[['lottery','The outcome of that row’s lottery, played at random'],['sure','The sure amount shown in that row'],['average','The average of the lottery’s outcomes']], correct:'lottery',
+        explain:'If you chose Option A in the drawn row, the lottery is played and its outcome is your payment. The sure amount matters only if you chose Option B.' }),
+      Object.freeze({ id:'Q3', text:'Suppose you are selected to be paid for this part. How many rows, across all four choice tasks, determine that payment?',
+        options:[['one','One row, drawn at random'],['four','One row from each choice task'],['all','All rows, averaged']], correct:'one',
+        explain:'One choice task is drawn (1/4 each), then one of its 19 rows (1/19 each). Only that single row counts.' })
+    ]);
+    const ATTENTION = Object.freeze({
+      text:'Imagine that you choose a lottery that gives a 50% chance of 80 tokens and a 50% chance of 0 tokens. Just to make sure you are paying attention, please select the second answer option below. What would be your payment?',
+      options:[['80','80 tokens'],['55','55 tokens'],['0','0 tokens']], expected:'55'
+    });
+    const QUIZ_ORDER = Object.freeze(['Q1','ATT','Q2','Q3']); // display order; ATT = attention check
+    const SESSION_KEY = 'privacy-risk-mpl-v6';
+    const SESSION_VERSION = 6;
+    const COLOR_MAX = 90;
+
+    const lotteryById = id => LOTTERIES.find(lottery => lottery.id === id);
+    const winPercent = lottery => 100 * lottery.numerator / lottery.denominator;
+    const range = (low,high) => low === high ? `${low} tokens` : `${low}–${high} tokens`;
+    const timestamp = () => new Date().toISOString();
+    const tokenValueText = () => `$${TOKEN_VALUE.toFixed(2)}`;
+    function payoffColor(amount) {
+      if (!Number.isFinite(amount) || amount < 0 || amount > COLOR_MAX) throw new Error('Amount outside the common blue scale.');
+      return `hsl(212, 67%, ${(96 - 67 * amount / COLOR_MAX).toFixed(2)}%)`;
+    }
+    function randomIndex(count) {
+      if (!Number.isInteger(count) || count < 1) throw new Error('Invalid random range.');
+      const buffer = new Uint32Array(1), limit = Math.floor(4294967296 / count) * count;
+      do { crypto.getRandomValues(buffer); } while (buffer[0] >= limit);
+      return buffer[0] % count;
+    }
+    function shuffle(items,draw = randomIndex) {
+      const out = items.slice();
+      for (let i = out.length - 1; i > 0; i--) { const j = draw(i + 1); [out[i],out[j]] = [out[j],out[i]]; }
+      return out;
+    }
+
+    /* Row choices: an array of ROW_COUNT entries, each null, 'A' or 'B'. */
+    const emptyRows = () => Array(ROW_COUNT).fill(null);
+    function validRows(rows) {
+      if (!Array.isArray(rows) || rows.length !== ROW_COUNT) return false;
+      let seenB = false;
+      for (const choice of rows) {
+        if (choice === 'B') seenB = true;
+        else if (choice === 'A') { if (seenB) return false; }
+        else if (choice !== null) return false;
+      }
+      return true;
+    }
+    const rowsComplete = rows => rows.every(choice => choice !== null);
+    const selectedCount = rows => rows.filter(choice => choice !== null).length;
+    function applyClick(rows,index,option) {
+      if (!Number.isInteger(index) || index < 0 || index >= ROW_COUNT || !['A','B'].includes(option)) return false;
+      if (option === 'A') for (let j = 0; j <= index; j++) rows[j] = 'A';
+      else for (let j = index; j < ROW_COUNT; j++) rows[j] = 'B';
+      return true;
+    }
+    function summarizeRows(rows) {
+      const firstB = rows.indexOf('B'), lastA = rows.lastIndexOf('A');
+      return { lastA:lastA >= 0 ? AMOUNTS[lastA] : null, firstB:firstB >= 0 ? AMOUNTS[firstB] : null, allA:firstB === -1, allB:lastA === -1 };
+    }
+
+    const newQuiz = () => Object.fromEntries(QUIZ.map(question => [question.id,{ answer:null, wrong:0, passedAt:null }]));
+    const byTask = value => Object.fromEntries(TASK_IDS.map(id => [id,typeof value === 'function' ? value() : value]));
+    function newState(draw = randomIndex) {
+      return {
+        version:SESSION_VERSION, participantId:crypto.randomUUID(), startedAt:timestamp(),
+        stage:'instructions', introStep:0,
+        order:shuffle(PRIMARY_IDS,draw), repeatSourceId:PRIMARY_IDS[draw(PRIMARY_IDS.length)],
+        practice:emptyRows(), quiz:newQuiz(), attention:{ answer:null, answeredAt:null, checkedAt:null },
+        taskIndex:0, rows:byTask(emptyRows), results:byTask(null), taskStartedAt:byTask(null), taskSubmittedAt:byTask(null),
+        instructionsDoneAt:null, submittedAt:null
+      };
+    }
+    const sequence = s => [...s.order,REPEAT_ID];
+    const quizPassed = s => QUIZ.every(question => typeof s.quiz?.[question.id]?.passedAt === 'string');
+    const attentionChecked = s => typeof s.attention?.checkedAt === 'string';
+    const quizComplete = s => quizPassed(s) && attentionChecked(s);
+    const instructionsReady = s => quizComplete(s) && rowsComplete(s.practice);
+    function validQuiz(quiz) {
+      return !!quiz && QUIZ.every(question => {
+        const entry = quiz[question.id];
+        return !!entry && (entry.answer === null || question.options.some(([value]) => value === entry.answer))
+          && Number.isInteger(entry.wrong) && entry.wrong >= 0
+          && (entry.passedAt === null || (typeof entry.passedAt === 'string' && entry.answer === question.correct));
+      });
+    }
+    function isValidState(c) {
+      if (!c || c.version !== SESSION_VERSION || typeof c.participantId !== 'string' || typeof c.startedAt !== 'string') return false;
+      if (!STAGES.includes(c.stage) || !PRIMARY_IDS.includes(c.repeatSourceId)) return false;
+      if (!Array.isArray(c.order) || c.order.length !== PRIMARY_IDS.length || !PRIMARY_IDS.every(id => c.order.includes(id))) return false;
+      if (!Number.isInteger(c.introStep) || c.introStep < 0 || c.introStep >= INTRO_STEPS) return false;
+      if (!Number.isInteger(c.taskIndex) || c.taskIndex < 0 || c.taskIndex >= TASK_COUNT) return false;
+      if (!validQuiz(c.quiz) || !c.attention || !(c.attention.answer === null || ATTENTION.options.some(([value]) => value === c.attention.answer))) return false;
+      if (!(c.attention.checkedAt === null || (typeof c.attention.checkedAt === 'string' && c.attention.answer !== null))) return false;
+      if (!validRows(c.practice) || !c.rows || !c.results || !c.taskStartedAt || !c.taskSubmittedAt) return false;
+      if (!TASK_IDS.every(id => validRows(c.rows[id]))) return false;
+      const seq = sequence(c);
+      const untouched = id => c.rows[id].every(choice => choice === null) && c.taskStartedAt[id] === null && c.taskSubmittedAt[id] === null && c.results[id] === null;
+      const done = id => rowsComplete(c.rows[id]) && typeof c.taskStartedAt[id] === 'string' && typeof c.taskSubmittedAt[id] === 'string' && !!c.results[id];
+      if (c.stage === 'instructions') return c.taskIndex === 0 && seq.every(untouched) && c.instructionsDoneAt === null && c.submittedAt === null;
+      if (!instructionsReady(c) || typeof c.instructionsDoneAt !== 'string') return false;
+      if (c.stage === 'task') return c.submittedAt === null && seq.every((id,k) => k < c.taskIndex ? done(id)
+        : k === c.taskIndex ? typeof c.taskStartedAt[id] === 'string' && c.taskSubmittedAt[id] === null && c.results[id] === null
+        : untouched(id));
+      if (c.stage === 'interlude') return SEPARATE_REPEAT && c.taskIndex === TASK_COUNT - 1 && c.submittedAt === null && seq.every((id,k) => k < TASK_COUNT - 1 ? done(id) : untouched(id));
+      return seq.every(done) && typeof c.submittedAt === 'string';
+    }
+    function loadSession() {
+      try {
+        const saved = JSON.parse(sessionStorage.getItem(SESSION_KEY));
+        if (isValidState(saved)) return saved;
+      } catch (_) { /* In-memory fallback if browser storage is unavailable. */ }
+      return newState();
+    }
+    let state = loadSession();
+    function persist() {
+      try { sessionStorage.setItem(SESSION_KEY,JSON.stringify(state)); }
+      catch (_) { /* Production sessions should be saved on the server. */ }
+    }
+    const currentTaskId = () => sequence(state)[state.taskIndex];
+    const lotteryForTask = id => id === REPEAT_ID ? lotteryById(state.repeatSourceId) : lotteryById(id);
+
+    /* Transitions */
+    function canAdvanceIntro() {
+      if (state.stage !== 'instructions') return false;
+      if (state.introStep === 2) return rowsComplete(state.practice);
+      if (state.introStep === INTRO_STEPS - 1) return quizComplete(state);
+      return true;
+    }
+    function advanceIntro() {
+      if (!canAdvanceIntro()) return false;
+      if (state.introStep < INTRO_STEPS - 1) state.introStep += 1;
+      else {
+        const now = timestamp();
+        state.stage = 'task'; state.taskIndex = 0; state.instructionsDoneAt = now;
+        state.taskStartedAt[currentTaskId()] = now;
+      }
+      persist();
+      return true;
+    }
+    function backIntro() {
+      if (state.stage !== 'instructions' || state.introStep === 0) return false;
+      state.introStep -= 1; persist();
+      return true;
+    }
+    function submitTask() {
+      if (state.stage !== 'task') return false;
+      const id = currentTaskId();
+      if (!rowsComplete(state.rows[id])) return false;
+      const now = timestamp();
+      state.taskSubmittedAt[id] = now; state.results[id] = summarizeRows(state.rows[id]);
+      if (state.taskIndex === TASK_COUNT - 1) { state.stage = 'complete'; state.submittedAt = now; }
+      else if (SEPARATE_REPEAT && state.taskIndex === TASK_COUNT - 2) { state.taskIndex += 1; state.stage = 'interlude'; }
+      else { state.taskIndex += 1; state.taskStartedAt[currentTaskId()] = now; }
+      persist();
+      return true;
+    }
+    function startRepeat() {
+      if (state.stage !== 'interlude') return false;
+      state.stage = 'task'; state.taskStartedAt[REPEAT_ID] = timestamp(); persist();
+      return true;
+    }
+    function clickOption(table,index,option) {
+      if (table === 'practice') {
+        if (state.stage !== 'instructions' || state.introStep !== 2) return false;
+        return applyClick(state.practice,index,option) && (persist(),true);
+      }
+      if (state.stage !== 'task' || table !== currentTaskId()) return false;
+      return applyClick(state.rows[table],index,option) && (persist(),true);
+    }
+
+    /* Rendering helpers */
+    function listDescription(lottery) { return `${winPercent(lottery)}% chance of ${lottery.high} tokens; otherwise 0 tokens`; }
+    function lotteryCellHtml(lottery) { return `${winPercent(lottery)}% chance of ${lottery.high} tokens<br>${100 - winPercent(lottery)}% chance of 0 tokens`; }
+    function lotteryCellLabel(lottery) { return `${winPercent(lottery)}% chance of ${lottery.high} tokens, ${100 - winPercent(lottery)}% chance of 0 tokens`; }
+    function pieChart(lottery,mini = false) {
+      const angle = 2 * Math.PI * lottery.numerator / lottery.denominator;
+      const x = (40 + 36 * Math.sin(angle)).toFixed(3), y = (40 - 36 * Math.cos(angle)).toFixed(3);
+      return `<svg class="pie-chart ${mini ? 'mini' : ''}" viewBox="0 0 80 80" ${mini ? 'aria-hidden="true"' : `role="img" aria-label="${listDescription(lottery)}"`} focusable="false"><circle cx="40" cy="40" r="36" fill="${payoffColor(0)}"/><path fill="${payoffColor(lottery.high)}" d="M 40 40 L 40 4 A 36 36 0 ${angle > Math.PI ? 1 : 0} 1 ${x} ${y} Z" stroke="white" stroke-width="1.2"/><circle cx="40" cy="40" r="36" fill="none" stroke="#b9c8da" stroke-width=".6"/></svg>`;
+    }
+    /* key: table identifier ('practice', a task id, or a static example).
+       a: { html, label } for the Option A cell, the same in every row. */
+    function choiceTableHTML(key,a,rows,interactive,caption) {
+      const body = AMOUNTS.map((amount,index) => {
+        const pickedA = rows[index] === 'A', pickedB = rows[index] === 'B';
+        const bHtml = `100% chance of <strong>${amount}</strong> tokens`;
+        const cell = (option,picked,html,label) => interactive
+          ? `<button type="button" class="opt ${picked ? 'is-picked' : ''}" data-table="${key}" data-row="${index}" data-option="${option}" aria-pressed="${picked}" aria-label="Row ${index + 1}, Option ${option}: ${label}"><span>${html}</span></button>`
+          : `<div class="opt ${picked ? 'is-picked' : ''}"><span>${html}</span></div>`;
+        return `<tr data-row-index="${index}"><td class="col-row">${index + 1}</td><td>${cell('A',pickedA,a.html,a.label)}</td><td class="col-or">OR</td><td>${cell('B',pickedB,bHtml,`100% chance of ${amount} tokens`)}</td></tr>`;
+      }).join('');
+      return `<table class="choice-table ${interactive ? 'is-interactive' : 'is-static'}" data-choice-table="${key}"><caption class="sr-only">${caption}</caption><thead><tr><th scope="col" class="col-row">Row</th><th scope="col">Option A:</th><th scope="col" class="col-or"><span class="sr-only">or</span></th><th scope="col">Option B:</th></tr></thead><tbody>${body}</tbody></table>`;
+    }
+    function updateChoiceTable(key,rows) {
+      for (const button of document.querySelectorAll(`button.opt[data-table="${key}"]`)) {
+        const picked = rows[Number(button.dataset.row)] === button.dataset.option;
+        button.classList.toggle('is-picked',picked);
+        button.setAttribute('aria-pressed',String(picked));
+      }
+    }
+    function statusText(rows) {
+      return rowsComplete(rows) ? 'Every row has a selection. You can continue.' : `${selectedCount(rows)} of ${ROW_COUNT} rows selected.`;
+    }
+    const fill = (name,text) => document.querySelectorAll(`[data-fill="${name}"]`).forEach(element => { element.textContent = text; });
+
+    /* Static content filled from the constants, so text and tables always agree. */
+    const exampleLastARow = Math.floor(EXAMPLE_SURE / CONFIG.step) + 1;
+    fill('demo-win',`${winPercent(DEMO_LOTTERY)}%`); fill('demo-lose',`${100 - winPercent(DEMO_LOTTERY)}%`); fill('demo-high',String(DEMO_LOTTERY.high));
+    fill('ex-sure',String(EXAMPLE_SURE)); fill('ex-last-a-row',String(exampleLastARow)); fill('ex-last-a-amount',String(AMOUNTS[exampleLastARow - 1]));
+    fill('ex-first-b-row',String(exampleLastARow + 1)); fill('ex-first-b-amount',String(AMOUNTS[exampleLastARow]));
+    fill('pay-share',`${Math.round(RISK_PAY_SHARE * 100)}%`); fill('token-value',tokenValueText());
+    document.getElementById('task-count-intro').textContent = SEPARATE_REPEAT
+      ? 'In this part of the study you will complete four choice tasks: three now, and one later in the study.'
+      : 'In this part of the study you will complete four choice tasks, one per page.';
+    const demoA = { html:lotteryCellHtml(DEMO_LOTTERY), label:lotteryCellLabel(DEMO_LOTTERY) };
+    document.getElementById('example-table').innerHTML = choiceTableHTML('example',demoA,emptyRows(),false,`Example choice task. Option A: ${listDescription(DEMO_LOTTERY)}. Option B: 0 to 90 tokens for sure.`);
+    document.getElementById('sure-example-table').innerHTML = choiceTableHTML('sure-example',{ html:`100% chance of ${EXAMPLE_SURE} tokens`, label:'' },AMOUNTS.map(amount => amount < EXAMPLE_SURE ? 'A' : 'B'),false,`Hypothetical task filled in: Option A in rows 1 to ${exampleLastARow}, Option B from row ${exampleLastARow + 1}.`);
+    document.getElementById('practice-table').innerHTML = choiceTableHTML('practice',demoA,state.practice,true,'Practice choice. Click Option A in the last row where you want Option A and Option B in the first row where you want Option B.');
+
+    /* Comprehension quiz (gating) and attention check (recorded only). */
+    let quizFeedback = {};
+    function quizFeedbackText(question,status) {
+      if (status === 'correct') return '<strong>Correct.</strong>';
+      if (status === 'wrong') return `<strong>Not quite.</strong> ${question.explain} Please try again.`;
+      if (status === 'missing') return 'Please choose an answer.';
+      return '';
+    }
+    /* The attention check (ATT) is shown as question 2. After "Check answers" it is
+       always marked correct and locked, whatever the answer; the answer is stored. */
+    function quizItemHTML(id,number) {
+      const attention = id === 'ATT';
+      const question = attention ? { text:ATTENTION.text, options:ATTENTION.options } : QUIZ.find(item => item.id === id);
+      const answer = attention ? state.attention.answer : state.quiz[id].answer;
+      const passed = attention ? attentionChecked(state) : state.quiz[id].passedAt !== null;
+      const status = passed ? 'correct' : quizFeedback[id];
+      const cls = passed ? 'is-passed' : status === 'wrong' || status === 'missing' ? `is-${status}` : '';
+      const input = value => attention ? `name="attention" data-attention value="${value}"` : `name="quiz-${id}" data-quiz="${id}" value="${value}"`;
+      return `<fieldset class="quiz-item ${cls}" data-quiz-item="${id}" tabindex="-1" ${passed ? 'disabled' : ''}><legend><span class="quiz-number">Question ${number}</span>${question.text}</legend><div class="quiz-options">${question.options.map(([value,label]) => `<label class="quiz-option"><input type="radio" ${input(value)} ${answer === value ? 'checked' : ''}><span>${label}</span></label>`).join('')}</div><p class="quiz-feedback" ${status ? '' : 'hidden'}>${quizFeedbackText(question,status)}</p></fieldset>`;
+    }
+    function renderQuiz() {
+      document.getElementById('quiz-items').innerHTML = QUIZ_ORDER.map((id,index) => quizItemHTML(id,index + 1)).join('');
+      updateQuizControls();
+    }
+    function updateQuizControls() {
+      const complete = quizComplete(state), button = document.getElementById('quiz-check');
+      button.disabled = complete;
+      button.textContent = complete ? 'Answers correct ✓' : 'Check answers';
+      const correct = QUIZ.filter(question => state.quiz[question.id].passedAt !== null).length + (attentionChecked(state) ? 1 : 0);
+      document.getElementById('quiz-summary').textContent = complete ? 'All answers are correct.' : Object.keys(quizFeedback).length ? `${correct} of ${QUIZ_ORDER.length} correct. Review the explanations and try again.` : '';
+    }
+    function setQuizAnswer(id,value) {
+      const question = QUIZ.find(item => item.id === id), entry = state.quiz[id];
+      if (state.stage !== 'instructions' || !question || !entry || entry.passedAt !== null || !question.options.some(([option]) => option === value)) return false;
+      entry.answer = value; persist();
+      return true;
+    }
+    function setAttention(value) {
+      if (state.stage !== 'instructions' || attentionChecked(state) || !ATTENTION.options.some(([option]) => option === value)) return false;
+      state.attention.answer = value; state.attention.answeredAt = timestamp(); persist();
+      return true;
+    }
+    function checkQuiz() {
+      if (state.stage !== 'instructions') return null;
+      const feedback = {};
+      for (const question of QUIZ) {
+        const entry = state.quiz[question.id];
+        if (entry.passedAt !== null) feedback[question.id] = 'correct';
+        else if (entry.answer === null) feedback[question.id] = 'missing';
+        else if (entry.answer === question.correct) { entry.passedAt = timestamp(); feedback[question.id] = 'correct'; }
+        else { entry.wrong += 1; feedback[question.id] = 'wrong'; }
+      }
+      if (attentionChecked(state)) feedback.ATT = 'correct';
+      else if (state.attention.answer === null) feedback.ATT = 'missing';
+      else { state.attention.checkedAt = timestamp(); feedback.ATT = 'correct'; }
+      persist();
+      return feedback;
+    }
+    function clearQuizItemFeedback(id) {
+      delete quizFeedback[id];
+      const item = document.querySelector(`[data-quiz-item="${id}"]`);
+      if (!item) return;
+      item.classList.remove('is-wrong','is-missing');
+      const feedback = item.querySelector('.quiz-feedback');
+      feedback.hidden = true; feedback.innerHTML = '';
+    }
+
+    /* Page rendering */
+    function renderTask() {
+      const id = currentTaskId(), lottery = lotteryForTask(id), number = state.taskIndex + 1;
+      document.getElementById('task-pie').innerHTML = pieChart(lottery);
+      document.getElementById('task-option-a').innerHTML = `Option A (the same in every row): a <strong>${winPercent(lottery)}% chance of ${lottery.high} tokens</strong> and a ${100 - winPercent(lottery)}% chance of 0 tokens.`;
+      const note = document.getElementById('task-note');
+      note.hidden = !(SEPARATE_REPEAT && id === REPEAT_ID);
+      note.textContent = 'This is the fourth choice task of the decision task from earlier. The rules are the same. If you are selected to be paid for this part, each of the four choice tasks has the same chance (1/4) of being the one that counts.';
+      document.getElementById('task-table').innerHTML = choiceTableHTML(id,{ html:lotteryCellHtml(lottery), label:lotteryCellLabel(lottery) },state.rows[id],true,`Choice task ${number}. Option A: ${listDescription(lottery)}. Option B: 0 to 90 tokens for sure, in steps of 5.`);
+    }
+    function updateStatus() {
+      if (state.stage === 'instructions' && state.introStep === 2) {
+        const status = document.getElementById('practice-status');
+        status.textContent = statusText(state.practice); status.classList.toggle('is-valid',rowsComplete(state.practice));
+      }
+      if (state.stage === 'task') {
+        const rows = state.rows[currentTaskId()], status = document.getElementById('task-status');
+        status.textContent = statusText(rows); status.classList.toggle('is-valid',rowsComplete(rows));
+      }
+    }
+    function updateDock() {
+      const stage = state.stage, back = document.getElementById('dock-back'), next = document.getElementById('dock-next');
+      let progress = '', hint = '', label = 'Next →', disabled = false, showBack = false;
+      if (stage === 'instructions') {
+        progress = `Instructions · page ${state.introStep + 1} of ${INTRO_STEPS}`;
+        showBack = state.introStep > 0; disabled = !canAdvanceIntro();
+        if (state.introStep === 2) hint = rowsComplete(state.practice) ? '' : 'Make a selection in every row to continue.';
+        if (state.introStep === INTRO_STEPS - 1) { label = 'Start the choice tasks →'; hint = disabled ? 'Answer all four questions and press “Check answers” to continue.' : ''; }
+      } else if (stage === 'task') {
+        const rows = state.rows[currentTaskId()];
+        progress = `Choice task ${state.taskIndex + 1} of ${TASK_COUNT} · ${selectedCount(rows)} of ${ROW_COUNT} rows selected`;
+        hint = 'Once you continue, you cannot return to this task.';
+        label = state.taskIndex === TASK_COUNT - 1 ? 'Submit →' : 'Continue →'; disabled = !rowsComplete(rows);
+      } else if (stage === 'interlude') {
+        progress = 'Choice tasks 1–3 submitted'; hint = 'Preview only: other study tasks come here.'; label = 'Preview task 4 →';
+      } else {
+        progress = 'All four choice tasks submitted'; label = 'Submitted ✓'; disabled = true;
+      }
+      document.getElementById('dock-progress').textContent = progress;
+      const hintElement = document.getElementById('dock-hint');
+      hintElement.textContent = hint; hintElement.hidden = !hint;
+      back.hidden = !showBack;
+      next.textContent = label; next.disabled = disabled;
+      const current = { instructions:0, task:1, interlude:1, complete:3 }[stage];
+      document.getElementById('steps').innerHTML = ['Instructions','Choice tasks'].map((name,index) => {
+        const status = index === current ? 'active' : index < current ? 'done' : '';
+        return `<span class="step ${status}" ${status === 'active' ? 'aria-current="step"' : ''}>${name}</span>`;
+      }).join('<span aria-hidden="true">›</span>');
+    }
+    function render(focus = false) {
+      const stage = state.stage, instructions = stage === 'instructions', task = stage === 'task';
+      document.getElementById('page-eyebrow').textContent = task ? 'Decision Task' : '';
+      document.getElementById('page-eyebrow').hidden = !task;
+      document.getElementById('page-heading').textContent = task ? `Choice task ${state.taskIndex + 1} of ${TASK_COUNT}` : 'Decision Task';
+      document.getElementById('instructions-page').hidden = !instructions;
+      document.querySelectorAll('[data-step]').forEach(section => { section.hidden = !instructions || Number(section.dataset.step) !== state.introStep; });
+      if (instructions && state.introStep === 3) resetPaymentDemo(); else cancelDemoAnimation();
+      if (instructions && state.introStep === 4) renderQuiz();
+      if (instructions && state.introStep === 2) updateChoiceTable('practice',state.practice);
+      document.getElementById('task-page').hidden = !task;
+      if (task) renderTask(); else document.getElementById('task-table').innerHTML = '';
+      document.getElementById('interlude-panel').hidden = stage !== 'interlude';
+      document.getElementById('completion-banner').hidden = stage !== 'complete';
+      updateStatus(); updateDock();
+      if (focus) {
+        const target = stage === 'complete' ? 'completion-heading' : stage === 'interlude' ? 'interlude-heading' : instructions ? `step-${state.introStep}-title` : 'page-heading';
+        document.getElementById(target).focus({ preventScroll:true });
+        window.scrollTo(0,0);
+      }
+    }
+
+    /* Teaching example only. It has its own lottery, switching point, draws and
+       animation state. Never read or write participant answers in this module.
+       The example lottery (40% of 80) differs from the three task lotteries, and its
+       switch point is not any task lottery's expected value. */
+    const positiveModulo = (value,divisor) => ((value % divisor) + divisor) % divisor;
+    const demoVisible = () => state.stage === 'instructions' && state.introStep === 3;
+    function demoRowResult(index) {
+      if (!Number.isInteger(index) || index < 0 || index >= ROW_COUNT) throw new Error('Invalid example row.');
+      const amount = AMOUNTS[index];
+      return { index, row:index + 1, amount, choice:amount < DEMO_SWITCH ? 'lottery' : 'certain' };
+    }
+    function demoLotteryResult(index) {
+      if (!Number.isInteger(index) || index < 0 || index >= DEMO_LOTTERY.denominator) throw new Error('Invalid example lottery outcome.');
+      return index < DEMO_LOTTERY.numerator ? DEMO_LOTTERY.high : 0;
+    }
+    const demoDollars = tokens => `$${(tokens * TOKEN_VALUE).toFixed(2)}`;
+    const demoOdds = () => `${DEMO_LOTTERY.high} tokens: ${winPercent(DEMO_LOTTERY)}% · 0 tokens: ${100 - winPercent(DEMO_LOTTERY)}%`;
+    const wheelIndexAtPointer = (rotation,count) => positiveModulo(Math.round(-rotation / (360 / count)),count);
+    const wheelTargetRotation = (rotation,index,count) => rotation + 5 * 360 + positiveModulo(-index * 360 / count - rotation,360);
+    function demoWheelSVG(mode) {
+      const rowMode = mode === 'row';
+      const point = (angle,radius) => ({ x:160 + radius * Math.sin(angle), y:160 - radius * Math.cos(angle) });
+      const sector = (from,to) => {
+        const start = point(from,144), end = point(to,144);
+        return `M 160 160 L ${start.x.toFixed(3)} ${start.y.toFixed(3)} A 144 144 0 ${to - from > Math.PI ? 1 : 0} 1 ${end.x.toFixed(3)} ${end.y.toFixed(3)} Z`;
+      };
+      let sectors;
+      if (rowMode) {
+        const step = 2 * Math.PI / ROW_COUNT;
+        sectors = Array.from({ length:ROW_COUNT },(_,index) => {
+          const angle = index * step, label = point(angle,116);
+          return `<path class="demo-wheel-sector is-row" data-wheel-sector="${index}" d="${sector(angle - step / 2,angle + step / 2)}"/><g transform="translate(${label.x.toFixed(3)} ${label.y.toFixed(3)}) rotate(${index * 360 / ROW_COUNT})"><text class="demo-wheel-number" data-wheel-text="${index}" y="1">${index + 1}</text></g>`;
+        }).join('');
+      } else {
+        /* Equal-probability draw over `denominator` sub-sectors, drawn as two slices
+           whose sizes match the outcome probabilities. Sub-sector i is centred at
+           i * step, so the prize covers sub-sectors 0..numerator-1. */
+        const step = 2 * Math.PI / DEMO_LOTTERY.denominator, split = (DEMO_LOTTERY.numerator - .5) * step;
+        const groups = [
+          { group:'prize', tokens:DEMO_LOTTERY.high, percent:winPercent(DEMO_LOTTERY), from:-step / 2, to:split },
+          { group:'zero', tokens:0, percent:100 - winPercent(DEMO_LOTTERY), from:split, to:2 * Math.PI - step / 2 }
+        ];
+        sectors = groups.map(slice => {
+          const middle = (slice.from + slice.to) / 2, label = point(middle,88), ink = slice.tokens >= 45 ? '#fff' : '#111';
+          const degrees = middle * 180 / Math.PI, upright = degrees > 90 && degrees < 270 ? degrees + 180 : degrees;
+          return `<path class="demo-wheel-sector" data-wheel-group="${slice.group}" fill="${payoffColor(slice.tokens)}" d="${sector(slice.from,slice.to)}"/><g transform="translate(${label.x.toFixed(3)} ${label.y.toFixed(3)}) rotate(${upright.toFixed(3)})"><text class="demo-wheel-outcome" fill="${ink}" y="-3">${slice.tokens} tokens</text><text class="demo-wheel-probability" fill="${ink}" y="20">${slice.percent}%</text></g>`;
+        }).join('');
+      }
+      const label = rowMode ? 'Payment-row wheel: 19 equally sized sectors, labelled 1 to 19' : `Lottery wheel: ${winPercent(DEMO_LOTTERY)}% chance of ${DEMO_LOTTERY.high} tokens, ${100 - winPercent(DEMO_LOTTERY)}% chance of 0 tokens`;
+      return `<svg class="demo-wheel-svg" viewBox="0 0 320 320" role="img" aria-label="${label}"><g class="demo-wheel-rotor" id="demo-wheel-rotor">${sectors}</g><circle cx="160" cy="160" r="144" fill="none" stroke="#9bbcd9" stroke-width="1.5"/><circle cx="160" cy="160" r="43" fill="white" stroke="#c7d9e9"/><text x="160" y="157" text-anchor="middle" fill="#143b60" font-size="${rowMode ? 25 : 18}" font-weight="600">${rowMode ? ROW_COUNT : `${winPercent(DEMO_LOTTERY)} / ${100 - winPercent(DEMO_LOTTERY)}`}</text><text x="160" y="178" text-anchor="middle" fill="#52697d" font-size="14">${rowMode ? 'rows' : 'lottery'}</text></svg>`;
+    }
+    const demoPanel = document.getElementById('payment-demo');
+    const demoSpinButton = document.getElementById('demo-spin');
+    const demo = { phase:'ready', mode:'row', rotation:0, row:null, run:0, frame:null, resolve:null };
+    function cancelDemoAnimation() {
+      demo.run += 1;
+      if (demo.frame !== null) cancelAnimationFrame(demo.frame);
+      demo.frame = null;
+      if (demo.resolve) demo.resolve(false);
+      demo.resolve = null;
+    }
+    function setDemoWheel(mode) {
+      demo.mode = mode; demo.rotation = 0;
+      document.getElementById('demo-wheel').innerHTML = demoWheelSVG(mode);
+      document.getElementById('demo-wheel-legend').textContent = mode === 'row' ? 'Each sector is a row number · 1/19 each' : demoOdds();
+    }
+    function markDemoRow(index,selected = false) {
+      for (const row of document.querySelectorAll('#demo-table tbody tr')) {
+        const active = Number(row.dataset.rowIndex) === index;
+        row.classList.toggle('is-current',active && !selected);
+        row.classList.toggle('is-drawn',active && selected);
+        if (active && selected) row.setAttribute('aria-current','true');
+        else row.removeAttribute('aria-current');
+      }
+    }
+    function markDemoWheel(index) {
+      if (demo.mode === 'row') {
+        for (const sector of document.querySelectorAll('#demo-wheel [data-wheel-sector]')) sector.classList.toggle('is-selected',Number(sector.dataset.wheelSector) === index);
+        for (const text of document.querySelectorAll('#demo-wheel [data-wheel-text]')) text.classList.toggle('is-selected',Number(text.dataset.wheelText) === index);
+        return;
+      }
+      const drawn = index < DEMO_LOTTERY.numerator ? 'prize' : 'zero';
+      for (const sector of document.querySelectorAll('#demo-wheel [data-wheel-group]')) sector.classList.toggle('is-dimmed',sector.dataset.wheelGroup !== drawn);
+    }
+    function animateDemoWheel(index,count,onTick) {
+      const run = ++demo.run, from = demo.rotation, target = wheelTargetRotation(from,index,count);
+      const duration = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 3100;
+      const rotor = document.getElementById('demo-wheel-rotor');
+      let started = null, previousIndex = null;
+      return new Promise(resolve => {
+        demo.resolve = resolve;
+        const frame = time => {
+          if (run !== demo.run || !demoVisible()) { resolve(false); return; }
+          if (started === null) started = time;
+          const progress = duration === 0 ? 1 : Math.min(1,(time - started) / duration);
+          const eased = 1 - Math.pow(1 - progress,4);
+          demo.rotation = from + (target - from) * eased;
+          rotor.style.transform = `rotate(${demo.rotation}deg)`;
+          const currentIndex = wheelIndexAtPointer(demo.rotation,count);
+          if (currentIndex !== previousIndex) { previousIndex = currentIndex; onTick(currentIndex); }
+          if (progress < 1) demo.frame = requestAnimationFrame(frame);
+          else { demo.frame = null; demo.resolve = null; resolve(true); }
+        };
+        demo.frame = requestAnimationFrame(frame);
+      });
+    }
+    function showDemoPayment(tokens,explanation) {
+      demo.phase = 'paid';
+      demoPanel.classList.add('has-result');
+      const result = document.getElementById('demo-result');
+      result.innerHTML = `<p>${explanation}</p><span class="demo-payment">Example payment: ${tokens} tokens (${demoDollars(tokens)})</span><p class="demo-money-note">Conversion: 1 token = ${tokenValueText()}. This payment would be added to your earnings from the market rounds.</p>`;
+      result.hidden = false;
+      document.getElementById('demo-status').hidden = true;
+      demoSpinButton.textContent = 'Draw another row'; demoSpinButton.disabled = false;
+      result.scrollIntoView({ block:'nearest', behavior:matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    }
+    async function spinDemoRow() {
+      demo.phase = 'row-spinning'; demo.row = null;
+      demoPanel.classList.remove('has-result');
+      setDemoWheel('row'); markDemoRow(-1);
+      document.getElementById('demo-stage-title').textContent = 'Draw the payment row';
+      document.getElementById('demo-selected-row').hidden = true;
+      document.getElementById('demo-result').hidden = true;
+      document.getElementById('demo-status').hidden = false;
+      document.getElementById('demo-status').textContent = 'Drawing a row. Every row has the same chance of being drawn.';
+      demoSpinButton.disabled = true; demoSpinButton.textContent = 'Drawing a row…';
+      const result = demoRowResult(randomIndex(ROW_COUNT));
+      const finished = await animateDemoWheel(result.index,ROW_COUNT,index => {
+        document.getElementById('demo-tick').textContent = `Row ${index + 1} · ${AMOUNTS[index]} tokens for sure`;
+        markDemoRow(index);
+      });
+      if (!finished) return;
+      demo.row = result; markDemoRow(result.index,true); markDemoWheel(result.index);
+      const selectedRow = document.getElementById('demo-selected-row');
+      selectedRow.textContent = `Drawn: row ${result.row} · Choice ${result.choice === 'lottery' ? 'A' : 'B'} (B offers ${result.amount} tokens)`;
+      selectedRow.hidden = false;
+      const scroller = document.getElementById('demo-table-scroll');
+      const rowElement = document.querySelector(`#demo-table tr[data-row-index="${result.index}"]`);
+      const rowTop = rowElement.getBoundingClientRect().top - scroller.getBoundingClientRect().top + scroller.scrollTop;
+      scroller.scrollTo({ top:Math.max(0,rowTop - scroller.clientHeight / 2), behavior:matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
+      if (result.choice === 'certain') {
+        document.getElementById('demo-stage-title').textContent = 'Payment from Option B';
+        document.getElementById('demo-tick').textContent = `Row ${result.row} drawn · Option B`;
+        showDemoPayment(result.amount,`The drawn row has <strong>Option B</strong>: the sure amount of <strong>${result.amount} tokens</strong>. That is the payment from this part.`);
+      } else {
+        demo.phase = 'awaiting-lottery';
+        document.getElementById('demo-stage-title').textContent = 'Drawn row has Option A';
+        document.getElementById('demo-tick').textContent = `Row ${result.row} drawn · Option A`;
+        document.getElementById('demo-status').textContent = `The drawn row has Option A. Play its lottery: a ${winPercent(DEMO_LOTTERY)}% chance of ${DEMO_LOTTERY.high} tokens and a ${100 - winPercent(DEMO_LOTTERY)}% chance of 0 tokens. The sure amount in the row does not determine this payment.`;
+        demoSpinButton.disabled = false; demoSpinButton.textContent = 'Play the lottery';
+      }
+    }
+    async function spinDemoLottery() {
+      demo.phase = 'lottery-spinning';
+      setDemoWheel('lottery');
+      document.getElementById('demo-stage-title').textContent = 'Play the lottery';
+      demoSpinButton.disabled = true; demoSpinButton.textContent = 'Playing the lottery…';
+      document.getElementById('demo-status').textContent = `Drawing the lottery outcome. Each slice’s size matches its chance: ${demoOdds()}.`;
+      const index = randomIndex(DEMO_LOTTERY.denominator);
+      const finished = await animateDemoWheel(index,DEMO_LOTTERY.denominator,current => { document.getElementById('demo-tick').textContent = `${demoLotteryResult(current)} tokens`; });
+      if (!finished) return;
+      const tokens = demoLotteryResult(index);
+      markDemoWheel(index);
+      document.getElementById('demo-stage-title').textContent = 'Payment from Option A';
+      document.getElementById('demo-tick').textContent = `Lottery outcome: ${tokens} tokens`;
+      showDemoPayment(tokens,`The drawn row has <strong>Option A</strong>. The lottery draw produced <strong>${tokens} tokens</strong>. That outcome is the payment from this part.`);
+    }
+    function resetPaymentDemo() {
+      cancelDemoAnimation(); demo.phase = 'ready'; demo.row = null;
+      demoPanel.classList.remove('has-result');
+      const p = winPercent(DEMO_LOTTERY), lastARow = DEMO_SWITCH / CONFIG.step;
+      document.getElementById('demo-pie').innerHTML = pieChart(DEMO_LOTTERY);
+      document.getElementById('demo-option-a').innerHTML = `Option A (the same in every row): a <strong>${p}% chance of ${DEMO_LOTTERY.high} tokens</strong> and a ${100 - p}% chance of 0 tokens.`;
+      document.getElementById('demo-switch-note').innerHTML = `Example choices, in orange: <strong>Option A in rows 1–${lastARow}</strong> (up to ${AMOUNTS[lastARow - 1]} tokens) and <strong>Option B from row ${lastARow + 1}</strong> (${DEMO_SWITCH} tokens) onward.`;
+      document.getElementById('demo-table').innerHTML = choiceTableHTML('demo',demoA,AMOUNTS.map(amount => amount < DEMO_SWITCH ? 'A' : 'B'),false,`Example task: ${listDescription(DEMO_LOTTERY)}. Option A in rows 1 to ${lastARow}, Option B from row ${lastARow + 1}.`);
+      setDemoWheel('row');
+      document.getElementById('demo-stage-title').textContent = 'Draw the payment row';
+      document.getElementById('demo-selected-row').hidden = true;
+      document.getElementById('demo-result').hidden = true;
+      document.getElementById('demo-tick').textContent = '19 equally likely rows';
+      document.getElementById('demo-status').hidden = false;
+      document.getElementById('demo-status').textContent = 'The example task is already filled in. Spin to draw the row that determines the payment.';
+      demoSpinButton.disabled = false; demoSpinButton.textContent = 'Spin to draw a row';
+      document.getElementById('demo-table-scroll').scrollTop = 0;
+    }
+    demoSpinButton.addEventListener('click',() => {
+      if (demoSpinButton.disabled) return;
+      if (demo.phase === 'awaiting-lottery') spinDemoLottery();
+      else if (demo.phase === 'ready' || demo.phase === 'paid') spinDemoRow();
+    });
+
+    /* Events */
+    document.addEventListener('click',event => {
+      const option = event.target.closest('button.opt[data-table]');
+      if (option) {
+        const table = option.dataset.table;
+        if (clickOption(table,Number(option.dataset.row),option.dataset.option)) {
+          updateChoiceTable(table,table === 'practice' ? state.practice : state.rows[table]);
+          updateStatus(); updateDock();
+        }
+        return;
+      }
+      const button = event.target.closest('button');
+      if (!button || button.disabled) return;
+      if (button.id === 'dock-back' && backIntro()) render(true);
+      else if (button.id === 'dock-next') {
+        const moved = state.stage === 'instructions' ? advanceIntro() : state.stage === 'task' ? submitTask() : state.stage === 'interlude' ? startRepeat() : false;
+        if (moved) render(true);
+      } else if (button.id === 'quiz-check') {
+        const feedback = checkQuiz();
+        if (!feedback) return;
+        quizFeedback = feedback;
+        renderQuiz(); updateDock();
+        const firstOpen = QUIZ_ORDER.find(id => feedback[id] !== 'correct');
+        if (firstOpen) document.querySelector(`[data-quiz-item="${firstOpen}"]`).focus();
+      }
+    });
+    document.addEventListener('change',event => {
+      const input = event.target;
+      if (input.matches('input[data-quiz]')) {
+        if (setQuizAnswer(input.dataset.quiz,input.value)) { clearQuizItemFeedback(input.dataset.quiz); updateQuizControls(); }
+      } else if (input.matches('input[data-attention]')) {
+        if (setAttention(input.value)) { clearQuizItemFeedback('ATT'); updateQuizControls(); updateDock(); }
+      }
+    });
+    persist();
+    render();
+  </script>
+</body>
+</html>
