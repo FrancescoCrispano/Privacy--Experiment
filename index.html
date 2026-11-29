@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Seller Pricing — Trading &amp; Feedback</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg:#fff; --bg2:#f7f7f5; --bg3:#f0efec; --text:#1a1a18;
+    --text2:#5c5c58; --text3:#76756e; --border:rgba(0,0,0,.12); --border2:rgba(0,0,0,.22);
+    --blue:#185FA5; --blue-bg:#E6F1FB; --blue-text:#0C447C;
+    --green:#1D9E75; --green-bg:#EAF3DE; --green-text:#3B6D11;
+    --radius:8px; --radius-lg:12px;
+  }
+  body { font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;
+    background:var(--bg); color:var(--text); font-size:15px; line-height:1.6; }
+  button,input,select { font:inherit; }
+  button { cursor:pointer; }
+  button:disabled { cursor:not-allowed; opacity:.4; }
+  :focus-visible { outline:3px solid #7ab6ed; outline-offset:3px; }
+  [hidden] { display:none !important; }
+  .nav { position:sticky; top:0; z-index:50; background:rgba(255,255,255,.98);
+    border-bottom:.5px solid var(--border); padding:12px 32px; display:flex;
+    align-items:center; gap:24px; flex-wrap:wrap; }
+  .nav-title { font-size:13px; font-weight:500; color:var(--text2); }
+  .nav-steps { display:flex; align-items:center; gap:6px; }
+  .nav-step { font-size:12px; padding:3px 12px; border-radius:20px;
+    border:.5px solid var(--border); color:var(--text3); white-space:nowrap; }
+  .nav-step.active { background:var(--blue-bg); border-color:var(--blue); color:var(--blue-text); font-weight:500; }
+  .nav-step.done { background:var(--green-bg); border-color:var(--green); color:var(--green-text); }
+  .nav-sep { color:var(--text3); font-size:12px; }
+  .nav-round { margin-left:auto; font-size:12px; color:var(--text2); }
+  .page { max-width:720px; margin:0 auto; padding:36px 24px 60px; }
+  h1 { font-size:22px; font-weight:500; margin-bottom:6px; line-height:1.35; }
+  h2 { font-size:17px; font-weight:500; margin-bottom:6px; }
+  h3 { font-size:13px; font-weight:600; margin:20px 0 12px; }
+  p+p { margin-top:10px; }
+  strong { font-weight:600; }
+  .eyebrow { font-size:11px; letter-spacing:.08em; text-transform:uppercase; color:var(--text3); margin-bottom:10px; }
+  .sub { font-size:13px; color:var(--text2); margin-bottom:24px; line-height:1.5; }
+  .info-box { background:var(--bg2); border:.5px solid var(--border); border-radius:var(--radius);
+    padding:12px 16px; font-size:13px; color:var(--text2); margin-bottom:20px; line-height:1.5; }
+  .info-box strong { color:var(--text); }
+  .blue-box { background:var(--blue-bg); border-color:#bad5ee; color:var(--blue-text); }
+  .causal-flow { display:flex; align-items:center; gap:6px; margin-bottom:22px; flex-wrap:wrap; }
+  .cf-step { font-size:12px; padding:4px 10px; border-radius:6px; background:var(--bg2);
+    border:.5px solid var(--border); color:var(--text2); }
+  .cf-step.highlight { background:var(--blue-bg); border-color:var(--blue); color:var(--blue-text); font-weight:500; }
+  .cf-arrow { color:var(--text3); font-size:13px; }
+  .market-card { border:.5px solid var(--border2); border-radius:var(--radius-lg); padding:20px; margin-bottom:18px; }
+  .market-header { display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:12px; }
+  .market-header h2 { margin:0; display:flex; align-items:center; gap:9px; }
+  .dot { width:9px; height:9px; border-radius:50%; display:inline-block; flex-shrink:0; }
+  .dot-A { background:#D85A30; } .dot-B { background:#378ADD; } .dot-C { background:#639922; }
+  .badge { font-size:11px; padding:3px 10px; border-radius:20px; background:var(--bg2);
+    color:var(--text2); border:.5px solid var(--border); white-space:nowrap; }
+  .badge.done { background:var(--green-bg); color:var(--green-text); border-color:#c5d7a9; }
+  .market-description { font-size:13px; color:var(--text2); margin-bottom:16px; }
+  .table-wrap { overflow-x:auto; }
+  table.trading { width:100%; border-collapse:collapse; font-size:13px; }
+  table.trading th { font-size:11px; font-weight:500; color:var(--text2); padding:0 7px 10px;
+    text-align:center; border-bottom:.5px solid var(--border); line-height:1.4; }
+  table.trading td { padding:12px 7px; text-align:center; border-bottom:.5px solid var(--border); vertical-align:middle; }
+  table.trading th:first-child, table.trading td:first-child { text-align:left; padding-left:0; }
+  table.trading th:last-child, table.trading td:last-child { padding-right:0; }
+  table.trading tr:last-child td { border-bottom:0; }
+  .pricing-table { min-width:410px; }
+  .pricing-table th:first-child { width:47%; }
+  .pricing-table th:nth-child(2) { width:30%; }
+  .pricing-table th:last-child { width:23%; }
+  .msg-bubble { display:inline-block; background:var(--bg2); border:.5px solid var(--border);
+    border-radius:8px; padding:6px 9px; font-size:12px; color:var(--text2); line-height:1.4; text-align:left; }
+  .value-pills { display:flex; justify-content:center; flex-wrap:wrap; gap:4px; }
+  .vpill { display:inline-block; padding:2px 9px; border-radius:16px; font-weight:500; font-size:13px; }
+  .v30 { background:#FAECE7; color:#993C1D; } .v50 { background:#E6F1FB; color:#185FA5; }
+  .v70 { background:#EAF3DE; color:#3B6D11; } .v90 { background:#FBEAF0; color:#993556; }
+  .price-input { width:84px; max-width:100%; padding:8px 9px; border:1px solid var(--border2);
+    border-radius:6px; background:white; text-align:center; color:var(--text); font-size:16px; }
+  .price-input[aria-invalid="true"] { border-color:#b64929; background:#fff6f2; }
+  .field-error { display:block; color:#993C1D; font-size:10px; margin-top:4px; line-height:1.3; }
+  .small { font-size:12px; color:var(--text2); }
+  .prob-note { display:block; font-size:10px; color:var(--text3); margin-top:4px; }
+  .bottom-row { display:flex; justify-content:flex-end; align-items:center; gap:10px; margin-top:24px; flex-wrap:wrap; }
+  .bottom-row.spread { justify-content:space-between; }
+  .btn { padding:9px 20px; border-radius:6px; font-size:14px; font-weight:500; border:1px solid transparent; }
+  .btn-primary { background:var(--blue); color:#fff; }
+  .btn-primary:hover:not(:disabled) { background:var(--blue-text); }
+  .btn-secondary { background:var(--bg2); color:var(--text); border-color:var(--border2); }
+  .btn-secondary:hover { background:var(--bg3); }
+  .btn-link { background:none; border:0; color:var(--blue); padding:4px 0; font-size:12px; }
+  .submit-bar { border-top:.5px solid var(--border); padding-top:18px; margin-top:24px; }
+  .progress-track { height:3px; background:var(--bg3); border-radius:4px; margin-top:12px; overflow:hidden; }
+  .progress-fill { height:100%; background:var(--blue); transition:width .15s; }
+  .outcomes { min-width:445px; }
+  .outcomes .msg-bubble { font-size:11px; max-width:180px; }
+  .decision { font-size:11px; font-weight:600; padding:3px 9px; border-radius:4px; }
+  .buy { background:var(--blue-bg); color:var(--blue-text); }
+  .pass { background:#eee; color:#595957; }
+  .payoff-pos { color:#0F6E56; font-weight:500; } .payoff-zero { color:var(--text3); }
+  .metric-row { display:flex; align-items:center; justify-content:space-between; padding:12px 0 0; gap:12px; font-size:12px; color:var(--text2); }
+  .metric-row strong { color:var(--text); font-size:16px; }
+  .sr-only { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; border:0; }
+  @media (max-width:600px) {
+    .nav { padding:10px 16px; gap:8px 12px; } .nav-title { font-size:12px; }
+    .nav-round { font-size:11px; } .nav-steps { order:3; width:100%; }
+    .nav-step { padding:3px 9px; font-size:11px; }
+    .page { padding:26px 16px 40px; } .market-card { padding:15px; }
+    .price-input { width:72px; }
+    .bottom-row { gap:8px; } .btn { padding:9px 14px; }
+  }
+  @media (prefers-reduced-motion:reduce) { * { transition:none !important; } }
+</style>
+</head>
+<body>
+<nav class="nav" aria-label="Trading and feedback">
+  <span class="nav-title" id="experiment-round"></span>
+  <div class="nav-steps" id="nav-steps"></div>
+  <span class="nav-round">Seller pricing</span>
+</nav>
+<main class="page" id="app"></main>
+<noscript><p class="page">Please enable JavaScript to view the trading and feedback screens.</p></noscript>
+<script>
+'use strict';
+/* Two-screen visual reference for Chris: trading -> feedback.
+   Open this file directly in a browser. No installation or dependencies.
+   The complete experiment, repetition, storage, and payment rules are specified
+   in the accompanying LyX guidelines; this file demonstrates only these screens.
+   Set DEMO_PARTIAL to 'H' or 'L' to preview a specific partial regime. */
+const DEMO_PARTIAL = 'random';
+const TOTAL_ROUNDS = 5; // X: number of repetitions; configure from 1 to 10.
+if (!Number.isInteger(TOTAL_ROUNDS) || TOTAL_ROUNDS < 1 || TOTAL_ROUNDS > 10) {
+  throw new Error('TOTAL_ROUNDS must be an integer from 1 to 10.');
+}
+const VALUES = Object.freeze([30, 50, 70, 90]);
+const LABELS = Object.freeze(['A', 'B', 'C']);
+const PARTITIONS = Object.freeze({ FP:[[30,50,70,90]], NP:[[30],[50],[70],[90]], PH:[[30],[50],[70,90]], PL:[[30,50],[70],[90]] });
+const DESCRIPTIONS = {
+  FP:'You receive the same message for every buyer value. Set one price for all four possible values.',
+  NP:'You learn the buyer’s exact token value. Set a separate price for each message.',
+  PH:'You learn the exact value for 30 and 50. For 70 and 90, you receive the same message and set one shared price.',
+  PL:'You receive the same message for 30 and 50 and set one shared price. You learn the exact value for 70 and 90.'
+};
+const fmt = n => Number.isInteger(n) ? String(n) : n.toFixed(2).replace(/0+$/, '').replace(/\.$/, '');
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const keyOf = values => values.join('_');
+const message = values => `Buyer’s token value is ${values.length === 4 ? '30, 50, 70, or 90' : values.join(' or ')}`;
+const validPrice = p => typeof p === 'number' && Number.isInteger(p) && p >= 0 && p <= 100;
+const parsePrice = raw => typeof raw === 'string' && /^\d+$/.test(raw.trim()) && validPrice(Number(raw)) ? Number(raw) : null;
+const profit = (p, v) => p <= v ? p : 0;
+function randomInt(n) {
+  if (!Number.isInteger(n) || n<1) throw new Error('Invalid random range');
+  const limit = Math.floor(4294967296/n)*n, buffer = new Uint32Array(1);
+  do { crypto.getRandomValues(buffer); } while (buffer[0]>=limit);
+  return buffer[0]%n;
+}
+function shuffle(items, draw=randomInt) {
+  const out=items.slice();
+  for (let i=out.length-1;i>0;i--) { const j=draw(i+1); [out[i],out[j]]=[out[j],out[i]]; }
+  return out;
+}
+function market(s,label) { return s.markets.find(m=>m.label===label); }
+function slots(s) { return s.order.flatMap(label=>PARTITIONS[market(s,label).regime].map(values=>({label,values,key:keyOf(values),id:`${label}-${keyOf(values)}`}))); }
+function pill(v) { return `<span class="vpill v${v}">${v}</span>`; }
+function bubble(values) { return `<span class="msg-bubble">${message(values)}</span>`; }
+function header(label,badge='') { return `<div class="market-header"><h2><span class="dot dot-${label}" aria-hidden="true"></span>Market ${label}</h2>${badge}</div>`; }
+
+function makeDemo(partial = DEMO_PARTIAL) {
+  const assigned = partial === 'random' ? (randomInt(2) === 0 ? 'H' : 'L') : partial;
+  if (!['H', 'L'].includes(assigned)) throw new Error('DEMO_PARTIAL must be random, H, or L.');
+  const types = shuffle(['FP', 'NP', assigned === 'H' ? 'PH' : 'PL']);
+  return {stage:'pricing', round:1, partial:assigned,
+    markets:LABELS.map((label,i)=>({label,regime:types[i]})), order:shuffle(LABELS),
+    draft:{}, prices:null};
+}
+const session = makeDemo();
+const app = document.getElementById('app');
+function currentRound() { return session; }
+function evaluatePrices(s) {
+  return {outcomes:s.order.flatMap(label=>VALUES.map(value=>{
+    const type=market(s,label).regime;
+    const values=PARTITIONS[type].find(group=>group.includes(value));
+    const price=s.prices[`${label}-${keyOf(values)}`];
+    return {label,value,message:message(values),price,
+      decision:price<=value?'BUY':'PASS',profit:profit(price,value)};
+  }))};
+}
+function render(focus=true) {
+  const feedback=session.stage==='feedback';
+  document.getElementById('experiment-round').textContent=`Experiment Round ${session.round} of ${TOTAL_ROUNDS}`;
+  document.getElementById('nav-steps').innerHTML=`
+    <span class="nav-step ${feedback?'done':'active'}" ${feedback?'':'aria-current="step"'}>Trading</span>
+    <span class="nav-sep" aria-hidden="true">›</span>
+    <span class="nav-step ${feedback?'active':''}" ${feedback?'aria-current="step"':''}>Feedback</span>`;
+  app.innerHTML=feedback?renderFeedback():renderPricing();
+  if(!feedback) updateProgress();
+  if(focus) { window.scrollTo(0,0); const h=app.querySelector('h1'); h.tabIndex=-1; h.focus({preventScroll:true}); }
+}
+function renderPricing() {
+  const r=currentRound();
+  return `<div class="eyebrow">Trading</div><h1>Your pricing schedule</h1>
+    <p class="sub">Set a price for every message in all three markets. Submit once you have completed all eight prices.</p>
+    <div class="causal-flow" aria-label="Trading sequence"><span class="cf-step">Buyer’s value</span><span class="cf-arrow">→</span><span class="cf-step">Message you receive</span><span class="cf-arrow">→</span><span class="cf-step highlight">Your price</span><span class="cf-arrow">→</span><span class="cf-step">Buyer BUY / PASS</span></div>
+    <form id="pricing-form" novalidate>${session.order.map(label=>{
+      const type=market(session,label).regime, groups=PARTITIONS[type];
+      return `<section class="market-card" aria-label="Market ${label} prices">${header(label,`<span class="badge" id="completion-${label}">0 / ${groups.length} prices</span>`)}
+        <p class="market-description">${DESCRIPTIONS[type]}</p><div class="table-wrap"><table class="trading pricing-table"><thead><tr><th scope="col">Message you receive</th><th scope="col">Buyer’s value</th><th scope="col">Your price</th></tr></thead><tbody>${groups.map(values=>{
+          const id=`${label}-${keyOf(values)}`;
+          return `<tr><td>${bubble(values)}</td><td><div class="value-pills">${values.map(pill).join('')}</div><span class="prob-note">${values.length===1?'Known value':'All values included'}</span></td><td><label class="sr-only" for="price-${id}">Market ${label}: ${message(values)}</label><input class="price-input" id="price-${id}" name="${id}" data-price="${id}" type="number" min="0" max="100" step="1" inputmode="numeric" autocomplete="off" placeholder="—" value="${esc(r.draft[id]||'')}" required aria-describedby="error-${id}"><span class="field-error" id="error-${id}" hidden>Use a whole number, 0–100.</span></td></tr>`;
+        }).join('')}</tbody></table></div></section>`;
+    }).join('')}
+    <div class="submit-bar"><div class="bottom-row spread" style="margin-top:0"><span class="small" id="price-progress" aria-live="polite">0 of 8 prices entered</span><button class="btn btn-primary" id="submit-prices" type="submit" disabled>Submit all prices →</button></div><div class="progress-track" aria-hidden="true"><div class="progress-fill" id="price-progress-fill" style="width:0%"></div></div><p class="small" style="margin-top:10px">Submitting locks all eight prices and opens the feedback.</p></div></form>
+`;
+}
+function updateProgress() {
+  if (session?.stage!=='pricing') return;
+  const all=slots(session), r=currentRound(); let completed=0;
+  for (const slot of all) {
+    const input=document.getElementById(`price-${slot.id}`), raw=r.draft[slot.id]||'';
+    const valid=parsePrice(raw)!==null, invalid=(!valid && raw!=='') || input.validity.badInput;
+    if(valid) completed++;
+    input.setAttribute('aria-invalid',String(invalid)); document.getElementById(`error-${slot.id}`).hidden=!invalid;
+  }
+  for (const label of session.order) {
+    const group=all.filter(x=>x.label===label), count=group.filter(x=>parsePrice(r.draft[x.id]||'')!==null).length;
+    const badge=document.getElementById(`completion-${label}`); badge.textContent=`${count} / ${group.length} prices`; badge.classList.toggle('done',count===group.length);
+  }
+  document.getElementById('price-progress').textContent=`${completed} of 8 prices entered`;
+  document.getElementById('price-progress-fill').style.width=`${completed/8*100}%`;
+  document.getElementById('submit-prices').disabled=completed!==8;
+}
+function feedbackMarket(label,result) {
+  const outcomes=result.outcomes.filter(o=>o.label===label);
+  const total=outcomes.reduce((sum,o)=>sum+o.profit,0);
+  return `<section class="market-card" aria-label="Market ${label} feedback">${header(label,'<span class="badge">Submitted</span>')}
+    <h3>Outcomes for your chosen prices</h3><div class="table-wrap"><table class="trading outcomes"><thead><tr><th>Buyer’s value</th><th>Message you received</th><th>Your price</th><th>Buyer</th><th>Your profit</th></tr></thead><tbody>${outcomes.map(o=>`<tr><td>${pill(o.value)}</td><td><span class="msg-bubble">${o.message}</span></td><td>${o.price}</td><td><span class="decision ${o.decision.toLowerCase()}">${o.decision}</span></td><td class="${o.profit?'payoff-pos':'payoff-zero'}">${o.profit}</td></tr>`).join('')}</tbody></table></div>
+    <div class="metric-row"><span>Total profit in this market<br><span class="small">Sum over all four buyer values</span></span><strong>${fmt(total)} tokens</strong></div></section>`;
+}
+
+function renderFeedback() {
+  const result=evaluatePrices(session);
+  return `<div class="eyebrow">Feedback</div><h1>Review your pricing results</h1>
+    <p class="sub">Your eight prices have been submitted. Here is what happens at each buyer value.</p>
+    <div class="info-box blue-box">Each table shows the outcomes of <strong>your submitted prices</strong>. A message that groups values uses the same price for all of them, even though their individual outcomes may differ.</div>
+    ${session.order.map(label=>feedbackMarket(label,result)).join('')}
+    <div class="bottom-row"><button class="btn btn-secondary" type="button" data-action="retry">${session.round < TOTAL_ROUNDS ? 'Next round →' : 'Restart preview →'}</button></div>`;
+}
+document.addEventListener('input',event=>{
+  const input=event.target, id=input.dataset.price;
+  if(!id || session.stage!=='pricing') return;
+  session.draft[id]=input.value;
+  updateProgress();
+});
+document.addEventListener('submit',event=>{
+  if(event.target.id!=='pricing-form') return;
+  event.preventDefault();
+  if(session.stage!=='pricing') return;
+  const all=slots(session);
+  if(!all.every(x=>parsePrice(session.draft[x.id]||'')!==null)) { updateProgress(); return; }
+  session.prices=Object.fromEntries(all.map(x=>[x.id,parsePrice(session.draft[x.id])]));
+  session.stage='feedback';
+  render();
+});
+document.addEventListener('click',event=>{
+  if(event.target.closest('button')?.dataset.action!=='retry' || session.stage!=='feedback') return;
+  session.round=session.round < TOTAL_ROUNDS ? session.round+1 : 1;
+  session.draft={}; session.prices=null; session.stage='pricing';
+  render();
+});
+render(false);
+</script>
+</body>
+</html>
